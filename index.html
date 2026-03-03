@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Requêtes IA - Situations-Problèmes Mathématiques</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .section-card {
+            background: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-left: 5px solid #3b82f6;
+        }
+        .section-title {
+            color: #1e40af;
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .form-checkbox {
+            accent-color: #3b82f6;
+            width: 1.25rem;
+            height: 1.25rem;
+            cursor: pointer;
+        }
+        .concept-item {
+            display: flex;
+            align-items: start;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .hidden { display: none !important; }
+        .highlight-concept {
+            font-weight: 700;
+            color: #0f172a;
+            background-color: #e0f2fe;
+            padding: 0.1rem 0.3rem;
+            border-radius: 0.25rem;
+        }
+        textarea, input, select {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.375rem;
+            padding: 0.5rem;
+            margin-top: 0.25rem;
+            font-family: inherit;
+        }
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            ring: 2px solid #bfdbfe;
+        }
+        #result-container {
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            white-space: pre-wrap;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn-primary { background-color: #2563eb; color: white; }
+        .btn-primary:hover { background-color: #1d4ed8; }
+        .btn-success { background-color: #16a34a; color: white; }
+        .btn-success:hover { background-color: #15803d; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Générateur Pédagogique IA</h1>
+            <p class="text-slate-600">Création de Situations-Problèmes Mathématiques (Secondaire)</p>
+        </header>
+
+        <form id="generator-form">
+            <!-- 1. Profil et Rôle -->
+            <div class="section-card" style="border-left-color: #8b5cf6;">
+                <h2 class="section-title">👤 1. Profil et Type de création</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <label class="flex items-center gap-2 p-3 border rounded hover:bg-slate-50 cursor-pointer">
+                        <input type="radio" name="creation_type" value="Créer une nouvelle situation mathématique complète" class="form-checkbox">
+                        Créer une nouvelle situation complète
+                    </label>
+                    <label class="flex items-center gap-2 p-3 border rounded hover:bg-slate-50 cursor-pointer">
+                        <input type="radio" name="creation_type" value="Adapter ou différencier une situation existante" class="form-checkbox">
+                        Adapter une situation existante
+                    </label>
+                    <label class="flex items-center gap-2 p-3 border rounded hover:bg-slate-50 cursor-pointer">
+                        <input type="radio" name="creation_type" value="Créer un problème clé en main à partir d’un problème existant" class="form-checkbox">
+                        Problème clé en main d'après modèle
+                    </label>
+                </div>
+            </div>
+
+            <!-- 2. Paramètres Pédagogiques (Cycle) -->
+            <div class="section-card" style="border-left-color: #06b6d4;">
+                <h2 class="section-title">🏫 2. Niveau Scolaire</h2>
+                <div class="mb-4">
+                    <label class="font-medium">Choix du Cycle :</label>
+                    <div class="flex gap-4 mt-2">
+                        <label><input type="radio" name="cycle" value="1" onchange="updateCycleUI()"> 1er Cycle</label>
+                        <label><input type="radio" name="cycle" value="2" onchange="updateCycleUI()"> 2e Cycle</label>
+                    </div>
+                </div>
+
+                <div id="sec-choices" class="hidden mb-4 p-4 bg-slate-50 rounded border">
+                    <label class="font-medium">Année ciblée :</label>
+                    <div id="sec-1-2" class="hidden flex gap-4 mt-2">
+                        <label><input type="radio" name="annee" value="1" onchange="renderConcepts()"> 1re secondaire</label>
+                        <label><input type="radio" name="annee" value="2" onchange="renderConcepts()"> 2e secondaire</label>
+                    </div>
+                    <div id="sec-3-5" class="hidden flex gap-4 mt-2">
+                        <label><input type="radio" name="annee" value="3" onchange="renderConcepts()"> 3e secondaire</label>
+                        <label><input type="radio" name="annee" value="4" onchange="renderConcepts()"> 4e secondaire</label>
+                        <label><input type="radio" name="annee" value="5" onchange="renderConcepts()"> 5e secondaire</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Concepts Mathématiques -->
+            <div class="section-card hidden" id="concepts-section" style="border-left-color: #10b981;">
+                <h2 class="section-title">📚 3. Concepts Mathématiques</h2>
+                <p class="text-sm text-slate-500 mb-4">Sélectionnez les concepts à intégrer. Les concepts dont l'acquisition est finale pour l'année sélectionnée sont mis en évidence.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Intégrer -->
+                    <div>
+                        <h3 class="font-bold text-green-700 mb-2">✅ Concepts à intégrer</h3>
+                        <div id="concepts-integrer-list" class="space-y-4 max-h-96 overflow-y-auto pr-2"></div>
+                    </div>
+                    
+                    <!-- Exclure -->
+                    <div>
+                        <h3 class="font-bold text-red-700 mb-2">❌ Concepts à exclure</h3>
+                        <div class="mb-3 p-3 bg-red-50 border border-red-200 rounded">
+                            <label class="flex items-start gap-2 cursor-pointer text-red-900 font-medium text-sm">
+                                <input type="checkbox" id="strict-exclusion" class="form-checkbox mt-1">
+                                Contrainte stricte : Enlever TOUS les concepts qui ne sont pas sélectionnés dans la section "à intégrer" et les remplacer.
+                            </label>
+                        </div>
+                        <div id="concepts-exclure-list" class="space-y-4 max-h-96 overflow-y-auto pr-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Supports Visuels -->
+            <div class="section-card" style="border-left-color: #f59e0b;">
+                <h2 class="section-title">📊 4. Supports Visuels à inclure</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2" id="visuals-list">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- 5. Différenciation & Options -->
+            <div class="section-card" style="border-left-color: #ec4899;">
+                <h2 class="section-title">🎯 5. Différenciation et Ton</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="font-medium block mb-1">Stratégie de différenciation :</label>
+                        <select id="differentiation" class="w-full">
+                            <option value="">-- Choisir --</option>
+                            <option value="Modifier sans changer la difficulté">Modifier sans changer la difficulté</option>
+                            <option value="Créer une nouvelle situation sans modèle">Créer une nouvelle situation sans modèle</option>
+                            <option value="Raccourcir la mise en situation">Raccourcir la mise en situation</option>
+                            <option value="Allonger la mise en situation">Allonger la mise en situation</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-medium block mb-1">Ton et vocabulaire (Élèves ciblé) :</label>
+                        <select id="ton" class="w-full">
+                            <option value="">-- Choisir --</option>
+                            <option value="vocabulaire adapté à des élèves de secondaire 1">Secondaire 1</option>
+                            <option value="vocabulaire adapté à des élèves de secondaire 2">Secondaire 2</option>
+                            <option value="vocabulaire adapté à des élèves de secondaire 3">Secondaire 3</option>
+                            <option value="vocabulaire adapté à des élèves de secondaire 4">Secondaire 4</option>
+                            <option value="vocabulaire adapté à des élèves de secondaire 5">Secondaire 5</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. Lieu et Thème -->
+            <div class="section-card" style="border-left-color: #14b8a6;">
+                <h2 class="section-title">🌍 6. Lieu et Thème</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="font-medium block mb-1">Lieu :</label>
+                        <select id="lieu" class="w-full mb-2" onchange="toggleAutre('lieu')">
+                            <option value="">-- Choisir un lieu --</option>
+                            <option value="Libre choix à l’IA">Libre choix à l’IA</option>
+                            <option value="Salle de classe / laboratoire de sciences">Salle de classe / laboratoire de sciences</option>
+                            <option value="Gymnase de l’école">Gymnase de l’école</option>
+                            <option value="Bibliothèque">Bibliothèque</option>
+                            <option value="Terrain de soccer ou de football">Terrain de soccer ou de football</option>
+                            <option value="Piscine municipale">Piscine municipale</option>
+                            <option value="Supermarché ou épicerie">Supermarché ou épicerie</option>
+                            <option value="Station-service">Station-service</option>
+                            <option value="Parc public / aire de jeux">Parc public / aire de jeux</option>
+                            <option value="Arrêt de bus ou station de métro">Arrêt de bus ou station de métro</option>
+                            <option value="Rue ou carrefour de ville">Rue ou carrefour de ville</option>
+                            <option value="Café ou restaurant">Café ou restaurant</option>
+                            <option value="Magasin de vêtements">Magasin de vêtements</option>
+                            <option value="Cinéma">Cinéma</option>
+                            <option value="Zoo ou aquarium">Zoo ou aquarium</option>
+                            <option value="Gare / quai de train">Gare / quai de train</option>
+                            <option value="Centre commercial">Centre commercial</option>
+                            <option value="Parc national ou forêt">Parc national ou forêt</option>
+                            <option value="Plage ou lac">Plage ou lac</option>
+                            <option value="Chantier de construction">Chantier de construction</option>
+                            <option value="Maison / appartement">Maison / appartement</option>
+                            <option value="Autres">Autres (préciser)</option>
+                        </select>
+                        <input type="text" id="lieu_autre" class="hidden" placeholder="Précisez le lieu...">
+                    </div>
+                    <div>
+                        <label class="font-medium block mb-1">Thème :</label>
+                        <select id="theme" class="w-full mb-2" onchange="toggleAutre('theme')">
+                            <option value="">-- Choisir un thème --</option>
+                            <option value="Libre choix à l’IA">Libre choix à l’IA</option>
+                            <option value="Carnaval">Carnaval</option>
+                            <option value="Halloween">Halloween</option>
+                            <option value="Noël / Fêtes de fin d’année">Noël / Fêtes de fin d’année</option>
+                            <option value="Pâques">Pâques</option>
+                            <option value="Anniversaire">Anniversaire</option>
+                            <option value="Mariage">Mariage</option>
+                            <option value="Fête d’école ou kermesse">Fête d’école ou kermesse</option>
+                            <option value="Sport / Tournoi">Sport / Tournoi (soccer, basketball, natation…)</option>
+                            <option value="Cuisine / Recette">Cuisine / Recette</option>
+                            <option value="Jardinage / Ferme">Jardinage / Ferme</option>
+                            <option value="Voyage / Excursion">Voyage / Excursion</option>
+                            <option value="Camping / randonnée">Camping / randonnée</option>
+                            <option value="Plage / piscine">Plage / piscine</option>
+                            <option value="Zoo ou aquarium">Zoo ou aquarium</option>
+                            <option value="Cinéma ou théâtre">Cinéma ou théâtre</option>
+                            <option value="Concert / spectacle">Concert / spectacle</option>
+                            <option value="Magasinage / centre commercial">Magasinage / centre commercial</option>
+                            <option value="Cirque">Cirque</option>
+                            <option value="Science / laboratoire">Science / laboratoire</option>
+                            <option value="Atelier bricolage / arts plastiques">Atelier bricolage / arts plastiques</option>
+                            <option value="Autres">Autres (préciser)</option>
+                        </select>
+                        <input type="text" id="theme_autre" class="hidden" placeholder="Précisez le thème...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. Action, Modèle et Structure -->
+            <div class="section-card" style="border-left-color: #6366f1;">
+                <h2 class="section-title">⚙️ 7. Structure et Contraintes</h2>
+                
+                <div class="mb-4">
+                    <label class="font-medium block mb-1">Nombre de grandes étapes :</label>
+                    <select id="nb_etapes" class="w-full md:w-1/3">
+                        <option value="">-- Choisir --</option>
+                        <option value="2 étapes">2 étapes</option>
+                        <option value="3 étapes">3 étapes</option>
+                        <option value="4 étapes">4 étapes</option>
+                        <option value="5 étapes">5 étapes</option>
+                        <option value="6 étapes">6 étapes</option>
+                        <option value="7 étapes">7 étapes</option>
+                        <option value="plus de 7 étapes">Plus de 7 étapes</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="font-medium block mb-1">Canevas / Modèle de référence :</label>
+                    <select id="canevas" class="w-full md:w-1/2">
+                        <option value="">-- Choisir --</option>
+                        <option value="Option 1 : Mise en situation - Étapes du problème - Ta tâche consiste à…">Option 1 : Mise en situation - Étapes du problème - Ta tâche consiste à…</option>
+                        <option value="Option 2 : Mise en situation - Ta tâche consiste à… - Étapes du problème">Option 2 : Mise en situation - Ta tâche consiste à… - Étapes du problème</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="font-medium block mb-1">Action / Tâches et contraintes spécifiques :</label>
+                    <textarea id="taches_contraintes" rows="3" placeholder="Décrire ce que l'élève doit faire et les contraintes imposées..."></textarea>
+                </div>
+
+                <div class="mb-4">
+                    <label class="font-medium block mb-1">Référence (Exemple ou problème modèle à adapter) :</label>
+                    <textarea id="modele_reference" rows="4" placeholder="Collez ici le problème existant à adapter ou le schéma à respecter..."></textarea>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-4 justify-center mt-8 mb-12">
+                <button type="button" onclick="genererRequete()" class="btn btn-primary text-lg px-8 py-3">
+                    ✨ Générer la requête
+                </button>
+            </div>
+        </form>
+
+        <!-- Résultat -->
+        <div id="resultat-section" class="hidden mb-12">
+            <div class="flex justify-between items-center mb-2">
+                <h2 class="text-2xl font-bold text-slate-800">Votre Requête IA :</h2>
+                <button type="button" onclick="copierRequete()" class="btn btn-success" id="btn-copier">
+                    📋 Copier la requête
+                </button>
+            </div>
+            <div id="result-container"></div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DONNÉES DES CONCEPTS ---
+        const conceptsMath = [
+            { cat: "Arithmétique", text: "Nombres naturels et entiers : représentation, ordre et opérations de base", cycle: 1, annee: 1 },
+            { cat: "Arithmétique", text: "Fractions et nombres décimaux : opérations et passages d'une forme à l'autre", cycle: 1, annee: 2 },
+            { cat: "Arithmétique", text: "Proportionnalité : pourcentages, rapports, taux et situations de proportionnalité", cycle: 1, annee: 2 },
+            { cat: "Arithmétique", text: "Puissances et racines carrées (carrés, cubes, racines)", cycle: 2, annee: 3 },
+            { cat: "Arithmétique", text: "Nombres réels (rationnels et irrationnels) et notation scientifique", cycle: 2, annee: 3 },
+            { cat: "Arithmétique", text: "Valeur absolue", cycle: 2, annee: 3 },
+            { cat: "Arithmétique", text: "Logarithmes et radicaux complexes (exposants rationnels)", cycle: 2, annee: 5 },
+            
+            { cat: "Algèbre", text: "Expressions algébriques de base (variables, constantes, addition/soustraction)", cycle: 1, annee: 2 },
+            { cat: "Algèbre", text: "Équations du premier degré à une inconnue (ax+b=cx+d)", cycle: 1, annee: 2 },
+            { cat: "Algèbre", text: "Polynômes : multiplication et division par un monôme", cycle: 2, annee: 3 },
+            { cat: "Algèbre", text: "Polynômes : factorisation et division complexe", cycle: 2, annee: 4 },
+            { cat: "Algèbre", text: "Fonctions polynomiales de degré 0 et 1", cycle: 2, annee: 3 },
+            { cat: "Algèbre", text: "Systèmes d'équations (comparaison)", cycle: 2, annee: 3 },
+            { cat: "Algèbre", text: "Systèmes d'équations (autres méthodes)", cycle: 2, annee: 4 },
+            { cat: "Algèbre", text: "Fonctions de second degré, exponentielles et racines carrées", cycle: 2, annee: 5 },
+            { cat: "Algèbre", text: "Programmation linéaire", cycle: 2, annee: 5 },
+
+            { cat: "Probabilités", text: "Dénombrement, événements (dépendants/indépendants) et diagrammes", cycle: 1, annee: 2 },
+            { cat: "Probabilités", text: "Calcul de probabilités simples (théoriques vs fréquentielles)", cycle: 1, annee: 2 },
+            { cat: "Probabilités", text: "Analyse combinatoire et espérance mathématique", cycle: 2, annee: 3 },
+            { cat: "Probabilités", text: "Probabilités conditionnelles", cycle: 2, annee: 4 },
+
+            { cat: "Statistique", text: "Collecte, sondages et diagrammes de base (bandes, ligne brisée, circulaire)", cycle: 1, annee: 1 },
+            { cat: "Statistique", text: "Mesures de tendance centrale et dispersion : moyenne, mode et étendue", cycle: 1, annee: 1 },
+            { cat: "Statistique", text: "Mesures de tendance centrale et dispersion : médiane et quartiles", cycle: 1, annee: 2 },
+            { cat: "Statistique", text: "Analyse de distributions : rang centile et écart moyen", cycle: 2, annee: 3 },
+            { cat: "Statistique", text: "Corrélation linéaire : coefficient et droite de régression", cycle: 2, annee: 4 },
+
+            { cat: "Géométrie", text: "Figures planes et angles (triangles, quadrilatères, opposés, alternes-internes)", cycle: 1, annee: 1 },
+            { cat: "Géométrie", text: "Cercle et périmètre (circonférence, aire du disque)", cycle: 1, annee: 2 },
+            { cat: "Géométrie", text: "Isométries et homothéties (réflexions, rotations, translations)", cycle: 1, annee: 2 },
+            { cat: "Géométrie", text: "Aires et volumes : prismes, pyramides, cylindres", cycle: 1, annee: 2 },
+            { cat: "Géométrie", text: "Relations métriques et Pythagore", cycle: 2, annee: 3 },
+            { cat: "Géométrie", text: "Aires et volumes : cônes et sphères", cycle: 2, annee: 3 },
+            { cat: "Géométrie", text: "Trigonométrie (sinus, cosinus, tangente)", cycle: 2, annee: 4 },
+            { cat: "Géométrie", text: "Vecteurs (norme, direction, opérations)", cycle: 2, annee: 5 },
+
+            { cat: "Géométrie analytique", text: "Plan cartésien (repérage de points)", cycle: 1, annee: 1 },
+            { cat: "Géométrie analytique", text: "Pente et distance entre deux points", cycle: 2, annee: 3 },
+            { cat: "Géométrie analytique", text: "Équations de droites (parallèles, perpendiculaires)", cycle: 2, annee: 4 },
+            { cat: "Géométrie analytique", text: "Coniques (cercle, ellipse, parabole, hyperbole)", cycle: 2, annee: 5 },
+
+            { cat: "Maths discrètes & fin.", text: "Graphes (chaînes, cycles eulériens/hamiltoniens)", cycle: 2, annee: 5 },
+            { cat: "Maths discrètes & fin.", text: "Choix social (procédures de vote)", cycle: 2, annee: 5 },
+            { cat: "Maths discrètes & fin.", text: "Matrices (opérations matricielles)", cycle: 2, annee: 5 },
+            { cat: "Maths discrètes & fin.", text: "Mathématiques financières (intérêts, capitalisation)", cycle: 2, annee: 5 }
+        ];
+
+        const supportsVisuels = [
+            "Plan cartésien (2D, avec axes x et y)",
+            "Graphique linéaire / courbe d’évolution",
+            "Nuage de points / diagramme de dispersion",
+            "Diagramme à bandes (verticales ou horizontales)",
+            "Histogramme",
+            "Diagramme circulaire (camembert)",
+            "Diagramme en secteurs",
+            "Tableau de valeurs pour fonctions",
+            "Tableau de proportionnalité",
+            "Tableau de fréquences et cumulatif",
+            "Triangles (équilatéral, isocèle, scalène, rectangle)",
+            "Quadrilatères (carré, rectangle, losange, trapèze, parallélogramme)",
+            "Polygones réguliers et irréguliers",
+            "Cercle, arc de cercle, secteur circulaire",
+            "Solides simples (cube, prisme, pyramide, cylindre, cône, sphère)",
+            "Patron de solide / développement de solide",
+            "Figures avec angles et longueurs indiqués",
+            "Symétrie axiale et centrale",
+            "Transformations (translation, rotation, réflexion, homothétie)",
+            "Pavage et frises géométriques simples",
+            "Perspective cavalière ou isométrique (projection 3D)"
+        ];
+
+        // --- INITIALISATION UI ---
+        window.onload = function() {
+            // Populate Visuals
+            const visList = document.getElementById('visuals-list');
+            supportsVisuels.forEach(v => {
+                visList.innerHTML += `
+                    <label class="flex items-start gap-2 text-sm p-1 hover:bg-slate-50 rounded cursor-pointer">
+                        <input type="checkbox" name="visuels" value="${v}" class="form-checkbox mt-0.5">
+                        ${v}
+                    </label>
+                `;
+            });
+        };
+
+        function toggleAutre(fieldId) {
+            const select = document.getElementById(fieldId);
+            const input = document.getElementById(fieldId + '_autre');
+            if(select.value === 'Autres') {
+                input.classList.remove('hidden');
+            } else {
+                input.classList.add('hidden');
+                input.value = '';
+            }
+        }
+
+        function updateCycleUI() {
+            const cycle = document.querySelector('input[name="cycle"]:checked')?.value;
+            document.getElementById('sec-choices').classList.remove('hidden');
+            document.getElementById('concepts-section').classList.add('hidden');
+            
+            // Reset annne selections
+            document.querySelectorAll('input[name="annee"]').forEach(el => el.checked = false);
+
+            if(cycle === "1") {
+                document.getElementById('sec-1-2').classList.remove('hidden');
+                document.getElementById('sec-3-5').classList.add('hidden');
+            } else if (cycle === "2") {
+                document.getElementById('sec-1-2').classList.add('hidden');
+                document.getElementById('sec-3-5').classList.remove('hidden');
+            }
+        }
+
+        function renderConcepts() {
+            const cycle = parseInt(document.querySelector('input[name="cycle"]:checked')?.value);
+            const annee = parseInt(document.querySelector('input[name="annee"]:checked')?.value);
+            if(!cycle || !annee) return;
+
+            document.getElementById('concepts-section').classList.remove('hidden');
+            
+            const listIn = document.getElementById('concepts-integrer-list');
+            const listEx = document.getElementById('concepts-exclure-list');
+            listIn.innerHTML = '';
+            listEx.innerHTML = '';
+
+            // Grouper par catégorie
+            const conceptsFiltres = conceptsMath.filter(c => c.cycle === cycle);
+            const categories = [...new Set(conceptsFiltres.map(c => c.cat))];
+
+            categories.forEach(cat => {
+                // Pour "Intégrer"
+                let htmlIn = `<div class="mb-3"><h4 class="font-semibold text-slate-700 border-b pb-1 mb-2">${cat}</h4>`;
+                // Pour "Exclure"
+                let htmlEx = `<div class="mb-3"><h4 class="font-semibold text-slate-700 border-b pb-1 mb-2">${cat}</h4>`;
+
+                const catsConcepts = conceptsFiltres.filter(c => c.cat === cat);
+                catsConcepts.forEach(c => {
+                    const isFinal = c.annee === annee;
+                    const textClass = isFinal ? 'highlight-concept' : 'text-slate-700';
+                    const finalBadge = isFinal ? `<span class="text-xs text-blue-600 font-bold ml-1">(Final Sec. ${annee})</span>` : '';
+
+                    htmlIn += `
+                        <label class="concept-item text-sm">
+                            <input type="checkbox" name="concepts_in" value="${c.text} (Final Sec. ${c.annee})" class="form-checkbox mt-0.5">
+                            <span class="${textClass}">${c.text} ${finalBadge}</span>
+                        </label>
+                    `;
+                    htmlEx += `
+                        <label class="concept-item text-sm">
+                            <input type="checkbox" name="concepts_ex" value="${c.text} (Final Sec. ${c.annee})" class="form-checkbox mt-0.5">
+                            <span class="${textClass}">${c.text} ${finalBadge}</span>
+                        </label>
+                    `;
+                });
+                htmlIn += `</div>`;
+                htmlEx += `</div>`;
+                
+                listIn.innerHTML += htmlIn;
+                listEx.innerHTML += htmlEx;
+            });
+        }
+
+        function genererRequete() {
+            // Collecte des données
+            const typeCreation = document.querySelector('input[name="creation_type"]:checked')?.value || "[Type de création non spécifié]";
+            const cycle = document.querySelector('input[name="cycle"]:checked')?.value || "[Cycle non spécifié]";
+            const annee = document.querySelector('input[name="annee"]:checked')?.value || "[Année non spécifiée]";
+            
+            // Concepts
+            const conceptsIn = Array.from(document.querySelectorAll('input[name="concepts_in"]:checked')).map(el => el.value);
+            const conceptsEx = Array.from(document.querySelectorAll('input[name="concepts_ex"]:checked')).map(el => el.value);
+            const strictExclusion = document.getElementById('strict-exclusion').checked;
+
+            // Visuels
+            const visuels = Array.from(document.querySelectorAll('input[name="visuels"]:checked')).map(el => el.value);
+
+            // Options
+            const differentiation = document.getElementById('differentiation').value;
+            const ton = document.getElementById('ton').value;
+            
+            let lieu = document.getElementById('lieu').value;
+            if(lieu === 'Autres') lieu = document.getElementById('lieu_autre').value;
+            
+            let theme = document.getElementById('theme').value;
+            if(theme === 'Autres') theme = document.getElementById('theme_autre').value;
+
+            // Tâches
+            const nbEtapes = document.getElementById('nb_etapes').value;
+            const canevas = document.getElementById('canevas').value;
+            const taches = document.getElementById('taches_contraintes').value;
+            const modele = document.getElementById('modele_reference').value;
+
+            // --- CONSTRUCTION DU PROMPT ---
+            let prompt = `CONSIGNE POUR L'IA :
+Agir comme un concepteur expert en mathématiques pour créer un problème mathématique répondant aux différentes contraintes ci-dessous. Le résultat final doit être un document utilisable directement par l'enseignant en classe.
+
+=========================================
+1️⃣ CONTEXTE ET RÔLE
+=========================================
+Je suis un(e) Enseignant(e). Agis comme un concepteur pédagogique expert pour créer/adapter un problème.
+Nous travaillons en Mathématique pour le Cycle ${cycle} du secondaire (Secondaire ${annee}).
+Type de mandat : ${typeCreation}
+
+=========================================
+2️⃣ PARAMÈTRES PÉDAGOGIQUES
+=========================================
+- Type de tâche : Situation-problème
+- Cycle cible : Cycle ${cycle} (Secondaire ${annee})
+
+✅ CONCEPTS À INTÉGRER :
+${conceptsIn.length > 0 ? conceptsIn.map(c => `- ${c}`).join('\n') : "Aucun concept spécifique sélectionné."}
+
+❌ CONCEPTS À EXCLURE :
+${conceptsEx.length > 0 ? conceptsEx.map(c => `- ${c}`).join('\n') : "Aucun."}`;
+
+            if(strictExclusion) {
+                prompt += `\n\n🚨 CONTRAINTE STRICTE D'EXCLUSION : 
+Enlever TOUS les concepts qui ne sont pas sélectionnés dans la section "Concepts à intégrer" ci-dessus. 
+(IMPORTANT : Tu dois intégrer STRICTEMENT et UNIQUEMENT ces concepts mathématiques dans le problème mathématique. Remplace les concepts existants du modèle par ces nouveaux concepts tout en respectant scrupuleusement le schéma et la complexité de la structure du problème mathématique donné).
+Tous les concepts mathématiques NON listés dans 'Concepts à intégrer' doivent être systématiquement retirés ou évités. Seuls les concepts sélectionnés sont permis.`;
+            }
+
+            prompt += `\n\n🎨 SUPPORTS VISUELS À INCLURE :
+${visuels.length > 0 ? visuels.map(v => `- ${v}`).join('\n') : "Aucun support visuel spécifique."}
+
+PRODUCTION VISUELLE REQUISE (DANS LA ZONE 2 UNIQUEMENT) :
+Tu dois créer ou décrire précisément les éléments visuels mentionnés ci-dessus en lien direct avec les données du problème.
+Si des données doivent être représentées dans un diagramme ou un graphique, agis comme concepteur afin de créer ce diagramme de manière PARFAITE via CSS ou structure HTML. Un plan cartésien doit avoir axes, graduations, points, etc. Tout visuel géométrique doit être clairement illustré.
+
+=========================================
+3️⃣ DIFFÉRENCIATION, LIEU ET THÈME
+=========================================
+- Différenciation : ${differentiation || "Standard"}
+- Lieu de la situation : ${lieu || "Libre choix"}
+- Thème de la situation : ${theme || "Libre choix"}
+- Ton et vocabulaire : ${ton || "Adapté au niveau de l'élève"}
+
+=========================================
+4️⃣ ACTION, MODÈLE ET RÉFÉRENCE
+=========================================
+- Nombre de grandes étapes : ${nbEtapes || "Libre"}
+- Modèle de référence / Canevas : ${canevas || "Standard"}
+- Action / Tâches et contraintes imposées :
+${taches || "À déterminer par l'IA en respectant la définition de situation-problème."}
+
+- Référence (Modèle à adapter) :
+${modele || "Aucun modèle fourni. Création de toutes pièces requise."}
+
+=========================================
+5️⃣ FORMATTAGE DES TITRES ET CONTRAINTES DE CODAGE
+=========================================
+- FORMATTAGE DES TITRES D'ÉTAPES : Ne JAMAIS écrire le mot 'Étape X' ou 'Phase X' devant les titres. Utilise UNIQUEMENT des titres descriptifs (ex: 'Calcul de l'aire', 'Choix des matériaux') pour structurer la démarche. L'objectif est d'avoir des titres d'action clairs sans numérotation explicite type 'Étape 1'.
+- NOTE SUR LA TÂCHE : Les grandes étapes à accomplir par l'élève (la mission finale) sont systématiquement mentionnées à la fin du problème. Reformule-les sous forme de buts à atteindre, sans donner la solution.
+- INTERDICTION FORMELLE : Ne jamais inclure de "Case ou zone réponse" tout au long de la situation problème, ou de "Espace pour calculer" dans le document final. Le problème doit être présenté purement.
+- DÉMARCHES MULTIPLES : L'énoncé doit être construit de manière à permettre plusieurs chemins de résolution valides, mais aussi induire des pièges ou des fausses pistes plausibles.
+
+✅ CAHIER DE RÉPONSES (À la fin du problème) :
+Il faut IMPÉRATIVEMENT inclure un cahier de réponses à la fin. Sers-toi de ton intelligence par déduction afin de créer un cahier de réponse respectant les éléments que l’élève doit résoudre. Le format de sortie est le même que pour le problème (déduire s'il faut un tableau, des lignes simples, etc.).
+🚨 ATTENTION : Il ne doit y avoir AUCUN CORRIGÉ inclus, SEULEMENT le problème et le CAHIER DE RÉPONSES (vierge pour l'élève).
+
+=========================================
+6️⃣ MÉTA-CONSIGNES DE STRUCTURE DE SORTIE ET FORMAT (COMPATIBILITÉ WORD)
+=========================================
+Le document final doit être strictement divisé en deux zones distinctes :
+
+ZONE 1 — TEXTE PÉDAGOGIQUE COPIABLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Contenu exclusivement en TEXTE BRUT structuré en HTML.
+- Aucune couleur, aucun emoji, aucun caractère graphique décoratif, aucun ASCII art, aucun schéma dans le texte.
+- Objectif : Copier-coller DIRECTEMENT dans Word sans perte.
+
+ZONE 2 — ÉLÉMENTS VISUELS STRUCTURÉS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- Cette zone est STRICTEMENT réservée aux éléments visuels (Diagrammes, Schémas, Plan cartésien, etc.).
+- Chaque élément doit être précédé de : [TITRE VISUEL] | [TYPE] | [OBJECTIF] | [REPRÉSENTATION VISUELLE PARFAITE EN HTML/CSS/SVG]
+- Ne jamais mélanger texte narratif et visuel dans la même section.
+
+🛠 MÉTA-CONSIGNE TECHNIQUE OBLIGATOIRE (WORD) :
+Pour TOUTES les zones de texte colorées (encadrés, étapes, etc.), tu dois OBLIGATOIREMENT utiliser des TABLEAUX HTML (<table width="100%">) à une seule cellule, et NON des balises <div>.
+Structure imposée : <table width="100%" style="border-collapse: collapse;"><tr><td style="background-color: #couleur; padding: 15px;"> CONTENU </td></tr></table>
+
+FORMAT DE FICHIER : HTML (.html). Génère le résultat sous forme d'un code HTML complet et autonome.
+
+=========================================
+7️⃣ RÉFÉRENTIEL IA - RÈGLES STRICTES SUR LA SITUATION-PROBLÈME
+=========================================
+Dans ta production, tu dois respecter rigoureusement ce qu’est une situation-problème au Québec :
+1. Interdiction des formulations prescriptives (❌ Ne jamais dire "Tu dois", "Calcule", "Trouve", "Détermine"). Aucune consigne ne doit indiquer explicitement l’action mathématique à poser.
+2. Présentation narrative neutre : Contexte crédible, contraintes, relations implicites.
+3. Grands titres neutres (✅ "Analyse du site", "Contraintes techniques" | ❌ "Application du théorème").
+4. Formulation globale de la tâche : La demande finale doit être large ("Le projet respecte-t-il les contraintes ?").
+5. Absence de séquençage procédural : Ne pas suggérer l'ordre des opérations.
+6. Étapes interdépendantes et communicantes : Le résultat d'une étape est NECESSAIRE pour la suivante. Si une étape est supprimée, la suite est impossible.
+7. Effet structurant des choix : L'élève fait des choix qui ont un impact sur la suite.
+8. La solution finale doit émerger graduellement à partir des résultats intermédiaires.`;
+
+            // Affichage
+            document.getElementById('result-container').innerText = prompt;
+            document.getElementById('resultat-section').classList.remove('hidden');
+            
+            // Scroll jusqu'au résultat
+            document.getElementById('resultat-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function copierRequete() {
+            const promptText = document.getElementById('result-container').innerText;
+            
+            // Création d'un textarea temporaire pour utiliser execCommand (plus sûr dans certains contextes)
+            const tempTextArea = document.createElement("textarea");
+            tempTextArea.value = promptText;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            
+            try {
+                document.execCommand('copy');
+                const btn = document.getElementById('btn-copier');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '✅ Copié avec succès !';
+                btn.classList.replace('btn-success', 'btn-primary');
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.replace('btn-primary', 'btn-success');
+                }, 2500);
+            } catch (err) {
+                alert("Erreur lors de la copie.");
+            }
+            
+            document.body.removeChild(tempTextArea);
+        }
+    </script>
+</body>
+</html>
